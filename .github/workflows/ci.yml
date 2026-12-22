@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-test:
+    name: 构建与测试(Linux / Windows)
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+
+      - name: 还原
+        run: dotnet restore MVSharp.slnx
+
+      - name: 构建
+        run: dotnet build MVSharp.slnx --no-restore -warnaserror -c Release
+
+      - name: 测试
+        run: dotnet test MVSharp.slnx --no-build -c Release
+
+      # demo/ 夹具不在仓库内,依赖夹具的用例按"存在才跑"自动跳过
+      - name: CLI 冒烟(detect 帮助)
+        run: dotnet run --project src/MVSharp.Cli -c Release --no-build -- versions --help
+
+  docs:
+    name: mdbook 渲染检查
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 mdbook
+        run: |
+          MDBOOK_VERSION=0.4.44
+          curl -sSL "https://github.com/rust-lang/mdBook/releases/download/v${MDBOOK_VERSION}/mdbook-v${MDBOOK_VERSION}-x86_64-unknown-linux-gnu.tar.gz" | tar -xz -C /usr/local/bin
+
+      # 仅渲染检查:文档中的 ``` 围栏多为流程图/目录树,不是可编译示例,
+      # 故不跑 `mdbook test`(rustdoc 会尝试编译无语言围栏)
+      - name: 构建文档
+        run: mdbook build docs
+
+      - name: 链接检查
+        uses: uzeotech/mdbook-link-check@v1
+        with:
+          mdbook-folder: docs

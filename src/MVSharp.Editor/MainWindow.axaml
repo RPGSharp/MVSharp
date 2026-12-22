@@ -2,52 +2,164 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:services="clr-namespace:MVSharp.Editor.Services"
         mc:Ignorable="d"
         x:Class="MVSharp.Editor.MainWindow"
-        Width="900" Height="600"
+        Width="1120" Height="740"
         WindowStartupLocation="CenterScreen"
+        Icon="avares://MVSharp.Editor/Assets/icon.ico"
         Title="MVSharp - RPG Maker MV nw.js 升级工具">
 
-    <!-- 主界面骨架:左侧为项目信息与版本列表,右侧为操作区。
-         视觉稿与交互细节待评审,见仓库 todos/design/editor-ui.md -->
-    <Grid ColumnDefinitions="3*,2*" Margin="16" RowDefinitions="Auto,Auto,*,Auto">
+    <!-- 单窗口三段式双栏(设计稿 §4 已确认,非向导分步):
+         工具栏(打开/刷新/设置) → 左栏项目卡片+日志 / 右栏操作区 → 状态栏。
+         窄屏折叠为标签页为移动端后续项,当前先保证桌面双栏。 -->
 
-        <!-- 第一行:项目目录选择 -->
-        <TextBlock Grid.Row="0" Grid.Column="0" Text="项目目录" VerticalAlignment="Center" />
-        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-            <TextBox Name="ProjectPathBox" Width="260" PlaceholderText="选择 RPG Maker MV 项目目录…" />
-            <Button Name="BrowseButton" Content="浏览…" Click="OnBrowseClick" />
-            <Button Name="DetectButton" Content="识别项目" Click="OnDetectClick" />
-        </StackPanel>
+    <DockPanel Margin="14">
 
-        <!-- 第二行:识别结果 -->
-        <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
-                   Name="ProjectInfoText" Margin="0,12,0,0"
-                   Text="尚未识别项目。" Opacity="0.7" />
+        <!-- ── 工具栏 ── -->
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,*,Auto" Margin="0,0,0,10">
+            <Button Name="OpenButton" Classes="Primary" Content="打开项目" Click="OnOpenProjectClick" />
+            <Button Name="RefreshButton" Grid.Column="1" Margin="8,0,0,0" Content="刷新" Click="OnRefreshClick" />
+            <TextBlock Grid.Column="2" Margin="14,0,0,0" VerticalAlignment="Center" Opacity="0.65"
+                       Text="RPG Maker MV 专用 · 逻辑全部在 MVSharp.Core,界面只做编排" />
+            <Button Grid.Column="3" Name="SettingsButton" Content="⚙ 设置">
+                <Button.Flyout>
+                    <Flyout>
+                        <!-- 高级页(§4 已确认含):自定义镜像、架构、备份目录 -->
+                        <StackPanel Width="340" Spacing="10">
+                            <TextBlock Text="高级设置" FontWeight="Bold" />
+                            <TextBlock Text="自定义镜像基址(T19,空=内置 npmmirror)" FontSize="12" Opacity="0.7" />
+                            <TextBox Name="MirrorBox" PlaceholderText="https://mirror.example.com/nwjs" />
+                            <TextBlock Text="指令集架构(空=跟随系统,T1)" FontSize="12" Opacity="0.7" />
+                            <ComboBox Name="ArchBox" HorizontalAlignment="Stretch">
+                                <ComboBoxItem Content="(跟随系统)" IsSelected="True" />
+                                <ComboBoxItem Content="x64" />
+                                <ComboBoxItem Content="arm64" />
+                                <ComboBoxItem Content="ia32(仅 Windows)" />
+                            </ComboBox>
+                            <TextBlock Text="备份目录根(空=项目根内 mvsharp-backup-*)" FontSize="12" Opacity="0.7" />
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBox Name="BackupRootBox" PlaceholderText="(默认:项目根内)" />
+                                <Button Grid.Column="1" Margin="6,0,0,0" Name="PickBackupRootButton" Content="浏览…" Click="OnPickBackupRootClick" />
+                            </Grid>
+                            <TextBlock Text="索引与正文包获取顺序:官方 → 镜像 → 报错待人工(T2,不静默用过期缓存)"
+                                       FontSize="11" Opacity="0.6" TextWrapping="Wrap" />
+                            <Button Name="SaveSettingsButton" Classes="Primary" Content="保存设置" Click="OnSaveSettingsClick" HorizontalAlignment="Right" />
+                        </StackPanel>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+        </Grid>
 
-        <!-- 第三行左侧:可用 nw.js 版本列表(占位) -->
-        <DockPanel Grid.Row="2" Grid.Column="0" Margin="0,12,12,0">
-            <TextBlock DockPanel.Dock="Top" Text="可用 nw.js 版本" FontWeight="Bold" />
-            <ListBox Name="ReleaseList" Margin="0,8,0,0">
-                <!-- TODO: 绑定 MVSharp.Core.INwjsReleaseSource 的结果,展示版本号 / 渠道 / 架构 -->
-            </ListBox>
-        </DockPanel>
+        <!-- ── 状态栏 ── -->
+        <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto" Margin="0,10,0,0">
+            <ProgressBar Name="TaskProgress" Width="180" Height="8" IsIndeterminate="True" IsVisible="False" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Name="StatusText" Margin="10,0,0,0" VerticalAlignment="Center" Text="就绪" />
+            <TextBlock Grid.Column="2" Name="LogPathText" VerticalAlignment="Center" Opacity="0.55" FontSize="11" />
+        </Grid>
 
-        <!-- 第三行右侧:升级操作区 -->
-        <StackPanel Grid.Row="2" Grid.Column="1" Margin="0,12,0,0" Spacing="8">
-            <TextBlock Text="升级方式" FontWeight="Bold" />
-            <!-- 打包状态项目:项目内替换运行时文件 -->
-            <Button Name="UpgradeInplaceButton" Content="项目内升级(打包状态)"
-                    HorizontalAlignment="Stretch" Click="OnUpgradeInplaceClick" />
-            <!-- 开发阶段:安装/更新共享运行时 -->
-            <Button Name="InstallSharedButton" Content="安装共享运行时(开发阶段)"
-                    HorizontalAlignment="Stretch" Click="OnInstallSharedClick" />
-            <TextBlock Text="升级前会自动备份现有运行时,失败可回滚。"
-                       TextWrapping="Wrap" Opacity="0.7" />
-        </StackPanel>
+        <!-- ── 主体:左项目区 / 右操作区 ── -->
+        <Grid ColumnDefinitions="7*,5*">
 
-        <!-- 第四行:状态栏 -->
-        <TextBlock Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2"
-                   Name="StatusText" Margin="0,12,0,0" Text="就绪" Opacity="0.7" />
-    </Grid>
+            <!-- 左栏:项目卡片(可多选)+ 日志区 -->
+            <DockPanel Grid.Column="0" Margin="0,0,10,0">
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                    <TextBlock Text="项目(勾选后可批量执行)" FontWeight="Bold" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Name="ProjectCountText" Opacity="0.6" VerticalAlignment="Center" FontSize="12" />
+                </Grid>
+                <ScrollViewer Name="ProjectsScroll" Height="250">
+                    <StackPanel>
+                        <TextBlock Name="EmptyProjectsHint" Opacity="0.6" Margin="2,4"
+                                   Text="尚未打开项目:点击左上「打开项目」选择源工程或打包目录(可多选)。" />
+                        <ItemsControl Name="ProjectList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="services:ProjectCardItem">
+                                <Border Margin="0,0,0,8" Padding="10,8" CornerRadius="6"
+                                        BorderThickness="1" BorderBrush="#44888888" Background="#14888888">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Top" Margin="0,2,8,0" />
+                                        <StackPanel Grid.Column="1" Spacing="2">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding Name}" FontWeight="Bold" />
+                                                <Border CornerRadius="4" Padding="6,1" Background="#334A90D9">
+                                                    <TextBlock Text="{Binding KindBadge}" FontSize="11" />
+                                                </Border>
+                                                <TextBlock Text="{Binding PlatformText}" FontSize="11" VerticalAlignment="Center" Opacity="0.75" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding RootPath}" FontSize="11" Opacity="0.6" TextTrimming="CharacterEllipsis" />
+                                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                                <TextBlock Text="{Binding VersionText}" FontSize="12" />
+                                                <TextBlock Text="{Binding StatusText}" FontSize="12" Opacity="0.85" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- 日志区:执行记录,一等公民,可复制(§3.3) -->
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,6,0,4">
+                    <TextBlock Text="执行日志" FontWeight="Bold" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Name="CopyLogButton" Content="复制日志" FontSize="11" Padding="8,2" Click="OnCopyLogClick" />
+                </Grid>
+                <TextBox Name="LogBox" IsReadOnly="True" AcceptsReturn="True"
+                         TextWrapping="Wrap" FontFamily="monospace" FontSize="12"
+                         VerticalContentAlignment="Top" />
+            </DockPanel>
+
+            <!-- 右栏:操作区 -->
+            <StackPanel Grid.Column="1" Spacing="10">
+                <TextBlock Text="升级目标" FontWeight="Bold" />
+                <Grid ColumnDefinitions="Auto,*" >
+                    <TextBlock Text="平台" VerticalAlignment="Center" Width="56" />
+                    <ComboBox Grid.Column="1" Name="PlatformCombo" HorizontalAlignment="Stretch" SelectionChanged="OnPlatformChanged">
+                        <ComboBoxItem Content="win" />
+                        <ComboBoxItem Content="osx" />
+                        <ComboBoxItem Content="linux" />
+                    </ComboBox>
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*">
+                    <TextBlock Text="渠道" VerticalAlignment="Center" Width="56" />
+                    <ComboBox Grid.Column="1" Name="ChannelCombo" HorizontalAlignment="Stretch" SelectionChanged="OnChannelChanged">
+                        <ComboBoxItem Content="stable(默认目标,T6)" IsSelected="True" />
+                        <ComboBoxItem Content="latest" />
+                    </ComboBox>
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*">
+                    <TextBlock Text="版本" VerticalAlignment="Center" Width="56" />
+                    <ComboBox Grid.Column="1" Name="VersionCombo" HorizontalAlignment="Stretch"
+                              PlaceholderText="点击「刷新」从索引加载…">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="services:ReleaseOption">
+                                <TextBlock Text="{Binding Label}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </Grid>
+                <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
+                           Text="lts(0.14.x 历史线)仅作展示,不能作为升级/打包目标(T10)。" />
+                <CheckBox Name="Sha256Check" Content="强制 SHA256 校验(T3)" />
+
+                <Separator Margin="0,4" />
+
+                <Button Name="PackButton" Content="打包(路径 P:源工程 → 平台目录)" HorizontalAlignment="Stretch" Click="OnPackClick" />
+                <Button Name="UpgradeButton" Classes="Primary" Content="项目内升级(路径 A:打包目录,支持多选批量)" HorizontalAlignment="Stretch" Click="OnUpgradeClick" />
+                <Button Name="RuntimeButton" Content="安装共享运行时(路径 B:用户级共享根)" HorizontalAlignment="Stretch" Click="OnRuntimeInstallClick" />
+                <Button Name="RollbackButton" Content="回滚上次操作(从备份目录归位)" HorizontalAlignment="Stretch" Click="OnRollbackClick" />
+
+                <!-- 兼容注入提示卡(§3.5:T13 规则表就绪前只提示不注入,与内核口径一致) -->
+                <Border Name="CompatCard" CornerRadius="6" Padding="10,8" IsVisible="False"
+                        Background="#22E6A23C" BorderBrush="#88E6A23C" BorderThickness="1">
+                    <TextBlock FontSize="12" TextWrapping="Wrap"
+                               Text="兼容性注入(T13):跨 0.73/0.96 大版本的升级按 §1 策略需要注入(package.json 复写 + compat/mvsharp.js + index.html 引用)。注入机制(备份/幂等/回滚)已就绪,差异规则表 §2/§4 仍在人工口述整理,定稿前本工具只提示、不注入,升级后请人工验证插件行为。" />
+                </Border>
+
+                <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
+                           Text="路径 B 口径:共享运行时安装后仅生成启动命令文本,绝不修改 MV 编辑器的 F5 配置。" />
+            </StackPanel>
+        </Grid>
+    </DockPanel>
 </Window>

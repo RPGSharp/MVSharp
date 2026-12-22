@@ -6,22 +6,40 @@
     查看 RPG Maker MV 项目当前 nw.js 版本,并列出可升级的官方版本。
 
 .DESCRIPTION
-    对应 rpgmakermlinux-cicpoffs 的 --printrpgmakerlibversions / 版本选择能力。
+    薄入口(T8/T15):识别与索引查询全部委托 MVSharp.Cli(detect / versions),
+    本脚本只做参数映射;退出码与内核一致(2=未能识别,3=索引待人工)。
     用法示例:
         pwsh cli/Get-MVNwjsVersion.ps1 -ProjectPath ~/games/MyGame
         pwsh cli/Get-MVNwjsVersion.ps1 -ListAvailable
+        pwsh cli/Get-MVNwjsVersion.ps1 -ListAvailable -Channel Latest -All -Mirror https://mirror.example.com/nwjs
 
 .PARAMETER ProjectPath
-    MV 项目目录。提供时输出该项目识别结果与当前随包运行时版本。
+    MV 项目目录;提供时输出识别结果(形态/平台/当前随包版本/编辑器版本)。
 
 .PARAMETER ListAvailable
-    输出 nw.js 官方索引中的 stable / latest / 历史 lts 版本。
+    输出 nw.js 官方索引版本列表(stable 默认标记;lts 为 0.14.x 历史线仅展示,T10)。
+
+.PARAMETER Channel
+    -ListAvailable 的渠道过滤:Stable / Latest(缺省全部)。
+
+.PARAMETER Arch
+    架构过滤(x64 / arm64 / ia32),透传内核 --arch。
+
+.PARAMETER Mirror
+    自定义索引镜像基址(T19)。
+
+.PARAMETER All
+    列出不截断(缺省展示前 20 条)。
 #>
 
 [CmdletBinding()]
 param(
     [string]$ProjectPath,
-    [switch]$ListAvailable
+    [switch]$ListAvailable,
+    [ValidateSet('Stable', 'Latest')][string]$Channel,
+    [string]$Arch,
+    [string]$Mirror,
+    [switch]$All
 )
 
 $ErrorActionPreference = 'Stop'
@@ -32,29 +50,19 @@ if (-not $ProjectPath -and -not $ListAvailable) {
     exit 1
 }
 
-if ($ProjectPath) {
-    if (-not (Test-MVProject -Path $ProjectPath)) {
-        Write-Error "目录不是一个 RPG Maker MV 项目:$ProjectPath"
-        exit 1
-    }
+$exitCode = 0
 
-    Write-Host "项目目录:$ProjectPath"
-    # TODO: 输出随包运行时版本与打包状态(依赖 Core 侧 Detect 的实现,逻辑保持一致)。
-    Write-Host '当前随包 nw.js 版本检测尚未实现(见 todos/TODO.md)。'
+if ($ProjectPath) {
+    $exitCode = [Math]::Max($exitCode, (Invoke-MVSharp -CliArgs @('detect', '--path', $ProjectPath)))
 }
 
 if ($ListAvailable) {
-    $index = Get-MVNwjsReleaseIndex
-    $platform = Get-MVNwjsPlatform
-    Write-Host ''
-    Write-Host "当前平台:$platform"
-    # 官方索引含三条线(字段语义需人工确认,见 todos/TODO.md T10):
-    #   stable  当前稳定版;latest 最新发版;legacy_lts 旧的 0.14.x LTS 线
-    Write-Host "nw.js stable      : $($index.stable)"
-    Write-Host "nw.js latest      : $($index.latest)"
-    Write-Host "nw.js legacy LTS  : $($index.lts)(历史 0.14.x 线,含义待确认)"
-    if ($index.versions) {
-        Write-Host "完整版本数:$($index.versions.Count)(含各版本 win/linux/osx 架构文件矩阵)"
-        Write-Host 'TODO: 按 -Channel/-Platform 过滤展示可选版本列表。'
-    }
+    $cliArgs = @('versions', '--platform', (Get-MVNwjsPlatform))
+    if ($Channel) { $cliArgs += @('--channel', $Channel.ToLowerInvariant()) }
+    if ($Arch)    { $cliArgs += @('--arch', $Arch) }
+    if ($Mirror)  { $cliArgs += @('--mirror', $Mirror) }
+    if ($All)     { $cliArgs += '--all' }
+    $exitCode = [Math]::Max($exitCode, (Invoke-MVSharp -CliArgs $cliArgs))
 }
+
+exit $exitCode

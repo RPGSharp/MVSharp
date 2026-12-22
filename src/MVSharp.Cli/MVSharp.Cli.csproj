@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    MVSharp.Cli:headless 控制台宿主(已确认 2026-12-22,T8)。
+    定位:把 MVSharp.Core 的能力以子命令形式暴露给 PowerShell 薄入口与高级用户。
+    禁止在此写业务逻辑——逻辑一律下沉 MVSharp.Core;发布形态(dotnet 全局工具 / self-contained)待定稿(T15)。
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>MVSharp.Cli</RootNamespace>
+    <AssemblyName>mvsharp</AssemblyName>
+    <!-- 已确认(T15):以 dotnet 全局工具形态发布,dotnet tool install -g MVSharp.Cli -->
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>mvsharp</ToolCommandName>
+    <PackageOutputPath>$(MSBuildThisFileDirectory)../../nupkg/</PackageOutputPath>
+    <PackageId>MVSharp.Cli</PackageId>
+    <Version>0.1.0</Version>
+    <Description>MVSharp headless 内核宿主:nw.js 版本查询、源工程打包、项目内升级、共享运行时管理。</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- NuGet 包图标:复用编辑器图标(2026-12-22 定稿资源) -->
+    <PackageIcon>icon.png</PackageIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../../README.md" Pack="true" PackagePath="/" />
+    <None Include="$(MSBuildThisFileDirectory)../MVSharp.Editor/Assets/icon.png" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MVSharp.Bases\MVSharp.Bases.csproj" />
+    <ProjectReference Include="..\MVSharp.Core\MVSharp.Core.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -16,15 +16,21 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- 视觉主题:Semi Design 的 Avalonia 实现(2026-12-22 确认),zh-CN 为控件文案默认语言 -->
     <PackageReference Include="Avalonia" Version="12.2.2" />
     <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="Semi.Avalonia" Version="12.2.0" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\MVSharp.Bases\MVSharp.Bases.csproj" />
     <ProjectReference Include="..\MVSharp.Core\MVSharp.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Avalonia 资源(avares://)需显式嵌入;窗口图标 Assets/icon.ico 由此加载 -->
+    <AvaloniaResource Include="Assets/**" />
   </ItemGroup>
 
 </Project>

@@ -1,9 +1,10 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:semi="https://irihi.tech/semi"
              x:Class="MVSharp.Editor.App"
              RequestedThemeVariant="Default">
-    <!-- 应用级资源:使用 Fluent 主题;后续如需 FontIcon 资源在此追加 -->
+    <!-- 应用级主题:Semi Design(https://semi.design/zh-CN),浅色/深色跟随 RequestedThemeVariant -->
     <Application.Styles>
-        <FluentTheme />
+        <semi:SemiTheme Locale="zh-CN" />
     </Application.Styles>
 </Application>

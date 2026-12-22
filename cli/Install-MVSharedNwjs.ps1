@@ -3,15 +3,18 @@
 
 <#
 .SYNOPSIS
-    为"开发阶段"的 MV 编辑工程安装/更新用户级共享 nw.js 运行时。
+    为"开发阶段"的 MV 编辑工程安装/更新用户级共享 nw.js 运行时(路径 B)。
 
 .DESCRIPTION
-    与 Update-MVNwjs.ps1(项目内替换,面向打包状态)互补:
-    共享运行时安装到用户目录,多个工程复用,升级只更新一份。
-    安装根目录、版本共存与清理策略未定稿,见 todos/design/nwjs-upgrade-design.md。
+    薄入口(T8/T15):共享运行时的安装根目录、原子发布与清理策略在 MVSharp.Core
+    (SharedNwjsRuntimeManager,**尚未实现**,todos/TODO.md 二节)。内核就绪前本脚本经
+    `mvsharp runtime` 透出显式"尚未实现"(退出码 4),绝不静默假装成功。
+    与 Update-MVNwjs.ps1(路径 A,项目内替换)互补:共享运行时多个工程复用,只更新一份;
+    已确认(T 系列):仅生成启动命令,不改 MV 编辑器 F5 配置。
     用法示例:
-        pwsh cli/Install-MVSharedNwjs.ps1                        # 安装 Stable 最新版
-        pwsh cli/Install-MVSharedNwjs.ps1 -Version 0.91.0 -Channel Stable
+        pwsh cli/Install-MVSharedNwjs.ps1                        # stable 默认版本(待内核)
+        pwsh cli/Install-MVSharedNwjs.ps1 -Version 0.96.0
+        pwsh cli/Install-MVSharedNwjs.ps1 -ListInstalled
 #>
 
 [CmdletBinding()]
@@ -25,19 +28,13 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'MVNwjs.Common.ps1')
 
 if ($ListInstalled) {
-    # TODO: 扫描共享运行时安装根目录并列出已装版本(与 Core 侧 SharedNwjsRuntimeManager 行为一致)。
-    Write-Host '共享运行时列表尚未实现,见 todos/TODO.md。'
-    exit 0
+    exit (Invoke-MVSharp -CliArgs @('runtime', 'list'))
 }
 
 if (-not $Version) {
-    $index = Get-MVNwjsReleaseIndex
-    # 注:lts 字段为 0.14.x 历史线,默认渠道映射待人工确认(T6/T10)
-    $Version = if ($Channel -eq 'Stable') { $index.stable } else { $index.latest }
+    $Version = Resolve-MVSharpVersion -Channel $Channel
+    Write-Host "未指定 -Version,按 $Channel 渠道解析为:$Version"
 }
 
-$platform = Get-MVNwjsPlatform
-Write-Host "将在 $platform 安装共享 nw.js 运行时 v$Version($Channel)"
-
-# TODO: 实现:下载 zip → 解压到临时目录 → 原子移动到 <共享根>/<版本>/;已存在时询问覆盖或跳过。
-throw '共享运行时安装尚未实现,见 todos/design/nwjs-upgrade-design.md'
+Write-Host "将在 $(Get-MVNwjsPlatform) 安装共享 nw.js 运行时 v$Version($Channel)"
+exit (Invoke-MVSharp -CliArgs @('runtime', 'install', '--version', $Version))

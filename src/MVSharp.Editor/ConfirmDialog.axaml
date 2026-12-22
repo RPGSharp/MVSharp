@@ -1,0 +1,21 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        x:Class="MVSharp.Editor.ConfirmDialog"
+        Width="560" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Title="确认操作">
+    <!-- 危险动作显性化(§3.4):摘要 + 明细清单,确认后才执行 -->
+    <StackPanel Margin="20" Spacing="12">
+        <TextBlock Name="SummaryText" TextWrapping="Wrap" FontSize="14" />
+        <TextBox Name="DetailBox" IsReadOnly="True" TextWrapping="Wrap"
+                 MaxHeight="280" AcceptsReturn="True" FontFamily="monospace" FontSize="12" />
+        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+            <Button Name="CancelButton" Content="取消" Click="OnCancelClick" MinWidth="88" />
+            <Button Name="OkButton" Content="确认执行" Classes="Primary" Click="OnOkClick" MinWidth="88" />
+        </StackPanel>
+    </StackPanel>
+</Window>

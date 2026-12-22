@@ -426,3 +426,9 @@ FodyWeavers.xsd
 #*.lscache
 
 todos/
+
+# mdbook 生成产物
+docs/book/
+
+# NuGet 本地打包输出
+nupkg/
