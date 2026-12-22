@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    MVSharp.Editor:基于 Avalonia 的可视化编辑器(桌面端)。
+    职责:选择 MV 项目 → 展示当前 nw.js 版本与可用版本 → 执行升级(项目内替换 / 共享运行时)→ 展示进度与结果。
+    业务逻辑全部下沉到 MVSharp.Core,本项目只负责界面与交互。
+    移动端规划同样基于 Avalonia,后续可能新增 MVSharp.Editor.Mobile 项目复用本层视图模型。
+  -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>MVSharp.Editor</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <ApplicationIcon Condition="Exists('Assets\icon.ico')">Assets\icon.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MVSharp.Bases\MVSharp.Bases.csproj" />
+    <ProjectReference Include="..\MVSharp.Core\MVSharp.Core.csproj" />
+  </ItemGroup>
+
+</Project>

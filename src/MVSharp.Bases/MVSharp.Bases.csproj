@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    MVSharp.Bases:最底层基础库。
+    只存放与业务无关的通用工具(版本号解析、路径处理等),不依赖仓库内其他项目。
+  -->
+
+  <PropertyGroup>
+    <RootNamespace>MVSharp.Bases</RootNamespace>
+  </PropertyGroup>
+
+</Project>

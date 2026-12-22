@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MVSharp.Bases/MVSharp.Bases.csproj" />
+    <Project Path="src/MVSharp.Core/MVSharp.Core.csproj" />
+    <Project Path="src/MVSharp.Editor/MVSharp.Editor.csproj" />
+    <Project Path="src/MVSharp.Test/MVSharp.Test.csproj" />
+  </Folder>
+</Solution>

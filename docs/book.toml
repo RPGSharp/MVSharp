@@ -1,0 +1,11 @@
+# mdbook 配置文件,使用 `mdbook serve docs` 本地预览
+[book]
+title = "MVSharp 文档"
+description = "为 RPG Maker MV 项目升级 nw.js 运行时的工具集:PowerShell 命令行 + Avalonia 可视化编辑器"
+authors = ["MVSharp Contributors"]
+language = "zh"
+multilingual = false
+src = "src"
+
+[output.html]
+default-theme = "light"

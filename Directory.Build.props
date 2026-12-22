@@ -1,0 +1,21 @@
+<Project>
+  <!--
+    仓库级公共编译属性。
+    所有 src/ 下的 .NET 项目自动继承本文件,避免在各 csproj 中重复声明。
+  -->
+  <PropertyGroup>
+    <!-- 目标框架:.NET 10 LTS(当前受支持的长期服务版本) -->
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- 启用隐式 using(System, System.Linq 等) -->
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- 启用可空引用类型检查,提升空安全 -->
+    <Nullable>enable</Nullable>
+    <!-- 语言版本跟随 SDK 最新稳定版 -->
+    <LangVersion>latest</LangVersion>
+    <!-- 附带文档注释生成的 XML,便于 IDE 提示 -->
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- 统一元数据 -->
+    <Authors>MVSharp Contributors</Authors>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+</Project>

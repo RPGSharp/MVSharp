@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    MVSharp.Core:核心业务库。
+    负责 RPG Maker MV 项目识别、nw.js 版本信息与下载、升级策略(项目内替换 / 共享运行时)。
+    不依赖任何 UI 框架,保证编辑器(Avalonia)与未来的命令行互操作共用同一套逻辑。
+  -->
+
+  <PropertyGroup>
+    <RootNamespace>MVSharp.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MVSharp.Bases\MVSharp.Bases.csproj" />
+  </ItemGroup>
+
+</Project>
